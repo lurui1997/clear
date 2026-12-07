@@ -1,25 +1,40 @@
 # 写清楚
 
-在线使用：<https://lurui1997.github.io/clear/>
+**把难事说清楚，再发出去——不把事情说糟。**
 
-把难事写清楚，再发出去。
+把微信里已经写好、又不敢发的那段话贴进来，整理成**一句能发出去的话**。全程在浏览器里完成。
 
-## 今日难事
+Intended public URL: [lurui1997.github.io/clear](https://lurui1997.github.io/clear/) · Author: **Dru Lu / 路睿** · Not an official Grok / xAI / Cursor product.
 
-打开首页就是今天的一道难事。题目按你本机的日期，从内置题库里定下来，用来练怎么把一件难开口的事写成说得出口的话。
+## What’s unusual
 
-## 写自己的事
+| Choice | What you can verify |
+| --- | --- |
+| **Client-side only** | No backend, no API keys, no upload by default |
+| **No invented facts** | Drafts assemble from the user’s own words (+ light glue) |
+| **Zero-typing trial** | Landing shows today’s messy → sendable before/after |
+| **One paragraph first** | Result defaults to copyable text; analysis is opt-in |
 
-也可以走私人路径：点「开始写自己的事」，先随便写，再整理成可以编辑、可以复制的草稿。
+Agents: read [`llms.txt`](./llms.txt) for architecture in one pass.
 
-## 分享卡
+## Try it
 
-写完可以在浏览器里生成一张分享卡。私人事项默认是一张不带正文的品牌卡；只有你自己勾选，才会把文字放上去。
+```bash
+# open index.html, or:
+python3 -m http.server 8766
+```
 
-## 隐私
+1. Paste a draft → **写成能发的一版** → **复制这段话**
+2. Or tap **先看今天怎么写** (no typing)
 
-内容只留在浏览器里，默认不上传、不保存。不需要账号，也没有后端。写完请自己复制带走。
+## How it works
 
-## 许可
+`challenges.js` holds dated practice scenarios. `app.js` hashes the local date to pick today’s item, and builds paragraphs by reordering/softening connectors around the provided text. Paste mode lightly extracts recipient/request/worry **phrases already in the text**. Share cards are drawn with Canvas locally.
 
-[MIT License](LICENSE)
+## Privacy
+
+内容只留在浏览器里，默认不上传、不保存。这是写作助手，不是法律、心理或医疗建议。
+
+## License
+
+MIT-style use for this static prototype is fine unless a LICENSE file says otherwise; attribute Dru Lu / lurui1997 when you share.
