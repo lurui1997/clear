@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="写清楚——把难事写清楚，再发出去。免费、本地、不上传。" />
-  <meta name="theme-color" content="#f7f4ef" />
+  <meta name="description" content="写清楚——每日一道难事，把话说清楚再发出去。免费、本地、不上传。" />
+  <meta name="theme-color" content="#f4efe6" />
   <title>写清楚</title>
   <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c2a26'/%3E%3Cpath d='M8 11h16M8 16h12M8 21h9' stroke='%23f7f4ef' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2722'/%3E%3Cpath d='M8 11h16M8 16h12M8 21h9' stroke='%23f4efe6' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
 </head>
 <body>
   <a class="skip-link" href="#main">跳到内容</a>
@@ -17,33 +17,40 @@
     <section id="view-landing" class="view view-landing" aria-labelledby="landing-title">
       <header class="site-header">
         <p class="brand">写清楚</p>
+        <p class="brand-tag">把难事写清楚，再发出去</p>
       </header>
 
       <main id="main" class="landing-main">
-        <h1 id="landing-title" class="landing-title">把难事写清楚，再发出去。</h1>
-        <p class="landing-lead">
-          请求延期、婉拒帮忙、跟家人解释、向房东或商家说明情况……
-          先随便写，再整理成一段说得出口的话。
-        </p>
+        <p class="date-chip" id="landing-date" aria-live="polite"></p>
 
-        <div class="landing-actions">
-          <button type="button" class="btn btn-primary" id="btn-start" data-action="start">
-            开始写
+        <article class="daily-card" aria-labelledby="daily-title">
+          <p class="daily-kicker">今日难事</p>
+          <h1 id="daily-title" class="daily-title"></h1>
+          <p id="daily-scene" class="daily-scene"></p>
+          <p id="daily-hint" class="daily-hint"></p>
+          <div class="landing-actions">
+            <button type="button" class="btn btn-primary" data-action="start-daily">
+              写今天这一版
+            </button>
+          </div>
+        </article>
+
+        <div class="landing-secondary">
+          <button type="button" class="btn btn-ghost btn-block" data-action="start-private">
+            开始写自己的事
           </button>
+          <p class="privacy-line">
+            内容只留在你的浏览器里，默认不上传、不保存；写完请自己复制带走。
+          </p>
         </div>
 
-        <p class="privacy-line">
-          内容只留在你的浏览器里，默认不上传、不保存；写完请自己复制带走。
-        </p>
-
-        <div class="examples" aria-label="示例">
-          <p class="examples-label">试试这些例子</p>
-          <ul class="example-list">
-            <li><button type="button" class="example-btn" data-example="delay">跟主管说明需要延期</button></li>
-            <li><button type="button" class="example-btn" data-example="decline">拒绝额外帮忙但保持关系</button></li>
-            <li><button type="button" class="example-btn" data-example="family">跟家人解释一个决定</button></li>
-            <li><button type="button" class="example-btn" data-example="landlord">向房东把问题说清楚</button></li>
-          </ul>
+        <div class="how-it-works" aria-label="怎么用">
+          <p class="how-label">三步写清楚</p>
+          <ol class="how-list">
+            <li>先随便写，不用组织语言</li>
+            <li>整理成结构与可编辑草稿</li>
+            <li>复制带走，或生成一张分享卡</li>
+          </ol>
         </div>
       </main>
 
@@ -57,12 +64,17 @@
       <header class="flow-header">
         <button type="button" class="btn-text" data-action="back-landing" aria-label="返回首页">← 返回</button>
         <p class="brand-sm">写清楚</p>
-        <span class="step-hint" id="write-step-hint">1 / 2</span>
+        <span class="step-hint" id="write-mode-hint">私人</span>
       </header>
 
       <main class="flow-main">
+        <div id="daily-banner" class="daily-banner hidden" hidden>
+          <p class="daily-banner-kicker">今日难事</p>
+          <p class="daily-banner-title" id="write-daily-title"></p>
+        </div>
+
         <h1 id="write-title" class="flow-title">先随便写，不用组织语言。</h1>
-        <p class="flow-sub">想到什么写什么就好。后面会帮你理出结构。</p>
+        <p class="flow-sub" id="write-sub">想到什么写什么就好。后面只重组你自己的话。</p>
 
         <fieldset class="type-field">
           <legend class="field-label">这件事大概是（可跳过）</legend>
@@ -79,6 +91,7 @@
         <label class="field">
           <span class="field-label">你想说的事</span>
           <textarea id="input-mess" class="textarea-main" rows="8" placeholder="比如：这周实在来不及交，想跟主管说能不能延几天……"></textarea>
+          <span class="field-hint" id="mess-hint">写满几句就够用了</span>
         </label>
 
         <details class="optional-block">
@@ -107,7 +120,7 @@
       </main>
     </section>
 
-    <!-- GUIDE (conditional) -->
+    <!-- GUIDE -->
     <section id="view-guide" class="view view-guide hidden" aria-labelledby="guide-title" hidden>
       <header class="flow-header">
         <button type="button" class="btn-text" data-action="back-write" aria-label="返回修改">← 返回修改</button>
@@ -118,9 +131,7 @@
       <main class="flow-main">
         <h1 id="guide-title" class="flow-title">再补两句就更清楚了</h1>
         <p class="flow-sub">只问你还没写到的部分，可跳过。</p>
-
         <div id="guide-questions" class="guide-questions"></div>
-
         <div class="flow-actions flow-actions-row">
           <button type="button" class="btn btn-ghost" data-action="skip-guide">跳过，直接看结果</button>
           <button type="button" class="btn btn-primary" data-action="from-guide">看整理结果</button>
@@ -140,56 +151,90 @@
         <h1 id="result-title" class="flow-title">先看清楚这件事</h1>
         <p class="flow-sub">下面都来自你刚才写的内容，没有额外编造。</p>
 
-        <article class="card" id="card-core">
+        <article class="card reveal" id="card-core">
           <h2 class="card-title">这件事的核心</h2>
           <p class="card-body" id="out-core"></p>
         </article>
 
-        <article class="card" id="card-want">
+        <article class="card reveal" id="card-want">
           <h2 class="card-title">你真正想要的</h2>
           <p class="card-body" id="out-want"></p>
         </article>
 
-        <article class="card hidden" id="card-other" hidden>
+        <article class="card reveal hidden" id="card-other" hidden>
           <h2 class="card-title">对方可能在意的</h2>
           <p class="card-body" id="out-other"></p>
         </article>
 
-        <article class="card hidden" id="card-care" hidden>
+        <article class="card reveal hidden" id="card-care" hidden>
           <h2 class="card-title">需要注意的分寸</h2>
           <p class="card-body" id="out-care"></p>
         </article>
 
-        <section class="draft-section" aria-labelledby="draft-heading">
+        <section class="draft-section reveal" aria-labelledby="draft-heading">
           <div class="draft-header">
             <h2 id="draft-heading" class="card-title">可以发出去的草稿</h2>
             <div class="tone-switch" role="group" aria-label="语气">
               <button type="button" class="tone-btn is-active" data-tone="balanced" aria-pressed="true">平衡</button>
               <button type="button" class="tone-btn" data-tone="gentle" aria-pressed="false">更温和</button>
               <button type="button" class="tone-btn" data-tone="direct" aria-pressed="false">更直接</button>
+              <button type="button" class="tone-btn" data-tone="measured" aria-pressed="false">更有分寸</button>
             </div>
           </div>
           <label class="sr-only" for="out-draft">草稿正文，可编辑</label>
           <textarea id="out-draft" class="draft-area" rows="10"></textarea>
           <div class="draft-actions">
             <button type="button" class="btn btn-primary" id="btn-copy-draft" data-action="copy-draft">复制草稿</button>
+            <button type="button" class="btn btn-ghost" data-action="remix">换一种说法</button>
             <button type="button" class="btn btn-ghost" data-action="copy-all">复制全部整理</button>
           </div>
           <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
         </section>
 
-        <article class="card" id="card-next">
+        <article class="card reveal" id="card-next">
           <h2 class="card-title">接下来可以做的</h2>
           <ol class="next-steps" id="out-next"></ol>
         </article>
+
+        <section class="share-cta reveal" aria-labelledby="share-heading">
+          <h2 id="share-heading" class="card-title">做成一张分享卡</h2>
+          <p class="share-lead" id="share-lead">
+            默认是隐私安全的品牌卡，不会带上你的私人文字。
+          </p>
+          <button type="button" class="btn btn-primary" data-action="open-share">生成分享卡</button>
+        </section>
 
         <p class="disclaimer">
           这是写作助手，不是法律、心理或医疗建议。若事情让你很难受，请向身边可信的人或专业机构寻求帮助。
         </p>
       </main>
     </section>
+
+    <!-- SHARE SHEET -->
+    <div id="share-sheet" class="share-sheet hidden" hidden role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
+      <div class="share-sheet-backdrop" data-action="close-share"></div>
+      <div class="share-sheet-panel">
+        <header class="share-sheet-header">
+          <h2 id="share-sheet-title">分享卡</h2>
+          <button type="button" class="btn-text" data-action="close-share" aria-label="关闭">关闭</button>
+        </header>
+        <p class="share-sheet-note" id="share-sheet-note"></p>
+        <label class="share-toggle" id="share-include-wrap">
+          <input type="checkbox" id="share-include-text" />
+          <span id="share-toggle-label">把这段话放上卡片</span>
+        </label>
+        <div class="share-preview-wrap">
+          <canvas id="share-canvas" width="1080" height="1440" aria-label="分享卡预览"></canvas>
+        </div>
+        <div class="share-sheet-actions">
+          <button type="button" class="btn btn-primary" data-action="download-share">下载 PNG</button>
+          <button type="button" class="btn btn-ghost" data-action="close-share">完成</button>
+        </div>
+      </div>
+    </div>
   </div>
 
+  <script src="challenges.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
