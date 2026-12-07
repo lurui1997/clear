@@ -1,8 +1,7 @@
 /**
  * 写清楚 v2 — client-side only.
- * Assembles clarity and drafts strictly from the user's own words.
- * Never invents facts, promises, legal claims, or events.
- * Daily challenge + share card are local; nothing is uploaded.
+ * Primary path: paste a draft you already wrote → one sendable paragraph.
+ * Assembles strictly from provided words; never invents facts, names, or numbers.
  */
 (function () {
   "use strict";
@@ -19,8 +18,40 @@
   const SITE_URL = "lurui1997.github.io/clear";
   const PRODUCT = "写清楚";
 
+  const PRIVATE_EXAMPLES = {
+    delay: {
+      type: "request",
+      mess: "主管你好啊，这周那个报告我周五交不了了……家里临时有点事耽误了两天，进度拖了。能不能延到下周三？我这几天会加班把剩下的补完，不会再往后推了。",
+      to: "主管",
+      want: "同意把报告延期到下周三提交",
+      worry: "对方觉得我不靠谱，或者影响团队进度",
+    },
+    decline: {
+      type: "decline",
+      mess: "那个周末改材料的事，我这次真帮不上了。这周自己的活已经排满了，连续加班好几天，再撑也撑不住。不是不愿意帮，是这次实在没空，关系还是照旧哈。",
+      to: "同事",
+      want: "对方理解我这次没法帮忙，关系还能保持正常",
+      worry: "直接拒绝会让对方觉得我不够义气",
+    },
+    family: {
+      type: "explain",
+      mess: "爸妈一直希望我回家乡找个稳定工作。我这边已经决定留在现在的城市，工作也刚有起色，想再坚持一两年。不是不听他们的，是觉得现在回去会打断自己刚铺开的路。想找个合适的时机说清楚。",
+      to: "父母",
+      want: "他们明白我暂时不回去的原因，少一些催促",
+      worry: "他们会觉得我不孝顺，或者觉得我固执",
+    },
+    landlord: {
+      type: "negotiate",
+      mess: "卫生间的水龙头漏水已经一周了，地上经常积水，担心会渗到楼下。我上周微信里提过一次，还没修好。想再正式说一下，请尽快安排修理。",
+      to: "房东",
+      want: "尽快安排修好漏水的水龙头",
+      worry: "拖太久把楼下也弄湿，责任说不清",
+    },
+  };
+
   const state = {
-    mode: "private", // private | daily
+    mode: "private",
+    source: "blank", // blank | paste | daily-demo | example | edited
     daily: null,
     type: null,
     mess: "",
@@ -62,15 +93,63 @@
     return t.slice(0, 48).replace(/[，、\s]+$/, "") + "……";
   }
 
-  function joinChinese(parts) {
-    return parts
-      .filter(Boolean)
-      .map((p) => {
-        const t = trim(p);
-        if (!t) return "";
-        return /[。！？…]$/.test(t) ? t : t + "。";
-      })
-      .join("");
+  /**
+   * Light inference from pasted text only.
+   * Extracts labels/phrases that already appear in the text.
+   * Never invents names, dates, amounts, or admissions.
+   */
+  function inferFromPaste(raw) {
+    const text = trim(raw);
+    const out = { type: null, to: "", want: "", worry: "" };
+    if (!text) return out;
+
+    // Recipient: only if an addressable role/name-like phrase appears near the start
+    const head = text.slice(0, 40);
+    // Use the exact matched phrase from the user's text — never expand labels.
+    const toRes = [
+      /直属主管|主管|领导|经理|老板/,
+      /爸妈|父母|爸爸|妈妈/,
+      /房东/,
+      /合租室友|室友|合租/,
+      /同事/,
+      /朋友|好友/,
+      /老师|导师|辅导员/,
+    ];
+    for (const re of toRes) {
+      const m = head.match(re) || text.match(re);
+      if (m) {
+        out.to = m[0] === "合租" ? "室友" : m[0];
+        // "合租" alone is a situation word; prefer 室友 only when 合租 appears as living context.
+        if (m[0] === "合租") out.to = "室友";
+        break;
+      }
+    }
+    // If text starts with "X你好/您好" capture X only when short and already in text
+    const greet = text.match(/^([\u4e00-\u9fffA-Za-z]{1,8})(你好|您好|，|：)/);
+    if (!out.to && greet) out.to = greet[1];
+
+    // Type from wording already present
+    if (/对不起|抱歉|道歉|失误|发错/.test(text)) out.type = "apology";
+    else if (/帮不上|没法帮|拒绝|不去了|不参与|不方便帮忙|真帮不上/.test(text)) out.type = "decline";
+    else if (/能不能|可不可以|想请|申请|请假|延期|延到|帮忙看一下/.test(text)) out.type = "request";
+    else if (/商量|协商|谈一下|希望谈到|安排修理|涨幅/.test(text)) out.type = "negotiate";
+    else if (/想说清楚|解释|不是不|想说明|决定留/.test(text)) out.type = "explain";
+
+    // Want: pull a request-like clause that already exists
+    const wantMatch =
+      text.match(/(?:能不能|可不可以|希望|想请你?们?|请(?:尽快|您|你)?)([^。！？\n]{4,36})/) ||
+      text.match(/(?:我的请求是|我想|希望能)([^。！？\n]{4,36})/);
+    if (wantMatch) {
+      out.want = trim(wantMatch[0]).replace(/^[，、\s]+/, "");
+    }
+
+    // Worry: only if user wrote 担心/怕
+    const worryMatch = text.match(/(?:担心|害怕|怕)([^。！？\n]{2,40})/);
+    if (worryMatch) {
+      out.worry = trim(worryMatch[0]);
+    }
+
+    return out;
   }
 
   function addressLine(to, tone) {
@@ -166,7 +245,7 @@
     }
     const lead = firstSentence(data.mess);
     if (lead) bits.push(lead);
-    else bits.push("你还没有写下具体内容。");
+    else bits.push("还没有写下具体内容。");
     return bits.join("");
   }
 
@@ -174,53 +253,55 @@
     if (hasText(data.want)) {
       return trim(data.want).replace(/[。！？]?$/, "") + "。";
     }
-    if (data.type === "request") return "你希望对方给予帮助或配合（具体内容以你正文为准）。";
-    if (data.type === "decline") return "你希望对方理解你的界限，这次不必勉强。";
-    if (data.type === "apology") return "你希望对方了解情况，并接受你的歉意。";
-    if (data.type === "negotiate") return "你希望双方就问题达成可执行的安排。";
-    if (data.type === "explain") return "你希望对方理解你的处境或决定。";
-    if (hasText(data.mess)) return "以你正文里表达的诉求为准；若还不明确，可返回补充「你希望对方明白或做到什么」。";
-    return "尚未写明。可返回补充你希望对方明白或做到的事。";
+    if (data.type === "request") return "希望对方给予帮助或配合（以正文为准）。";
+    if (data.type === "decline") return "希望对方理解界限，这次不必勉强。";
+    if (data.type === "apology") return "希望对方了解情况，并接受歉意。";
+    if (data.type === "negotiate") return "希望双方就问题达成可执行的安排。";
+    if (data.type === "explain") return "希望对方理解处境或决定。";
+    if (hasText(data.mess)) return "以正文里表达的诉求为准。";
+    return "尚未写明。";
   }
 
   function buildOther(data) {
     if (!hasText(data.worry)) return null;
-    return "根据你提到的担心：" + trim(data.worry).replace(/[。！？]?$/, "") + "。对方或许也会在意相关影响，说明时可以主动提到你已考虑到这一点。";
+    return "根据提到的担心：" + trim(data.worry).replace(/[。！？]?$/, "") + "。说明时可以主动提到已考虑到这一点。";
   }
 
   function buildCare(data) {
     const tips = [];
-    if (hasText(data.worry)) {
-      tips.push("你已经意识到可能的风险，发送前可再读一遍，确认没有过度承诺或指责。");
-    }
-    if (data.type === "decline") {
-      tips.push("拒绝时把「这次不行」说清楚即可，不必过度解释或自我贬低。");
-    }
-    if (data.type === "apology") {
-      tips.push("道歉聚焦你能确认的事实与补救，避免替对方下结论。");
-    }
+    if (hasText(data.worry)) tips.push("发送前可再读一遍，确认没有过度承诺或指责。");
+    if (data.type === "decline") tips.push("拒绝时把「这次不行」说清楚即可，不必过度解释或自我贬低。");
+    if (data.type === "apology") tips.push("道歉聚焦能确认的事实与补救，避免替对方下结论。");
     if (data.type === "negotiate" || data.type === "request") {
       tips.push("请求尽量具体（时间、范围），并留下对方可以说「不」的空间。");
     }
     if (data.type === "explain" && /家人|父母|爸|妈/.test(data.to + data.mess)) {
-      tips.push("跟亲近的人说明决定时，先讲事实与感受，再谈结论，给对方一点消化的时间。");
+      tips.push("跟亲近的人说明决定时，先讲事实与感受，再谈结论。");
     }
     if (!tips.length) return null;
     return tips.slice(0, 2).join("");
   }
 
+  function alreadyHasGreeting(text) {
+    const t = trim(text);
+    if (!t) return false;
+    // Leading greeting / address already present — do not prepend another.
+    return /^(?:[一-鿿A-Za-z0-9]{1,12})?(?:你好|您好|嗨|哈喽)|^(?:爸|妈|父母)|^(?:[一-鿿]{1,8})(?:，|：)/.test(t);
+  }
+
   function buildDraft(data, tone, remixSeed) {
     const lines = [];
-    const addr = addressLine(data.to, tone);
-    if (addr) lines.push(addr);
-
-    const open = softOpen(data.type, tone, data.to);
-    if (open) lines.push(open);
-
     let body = trim(data.mess);
+    const hasGreet = alreadyHasGreeting(body);
+    if (!hasGreet) {
+      const addr = addressLine(data.to, tone);
+      if (addr) lines.push(addr);
+      const open = softOpen(data.type, tone, data.to);
+      if (open) lines.push(open);
+    }
+
     if (body) {
       body = softenBody(body, tone);
-      // Optional remix: reorder user's own sentence chunks only
       if (remixSeed && remixSeed > 0) {
         const chunks = body
           .split(/([。！？\n]+)/)
@@ -233,7 +314,6 @@
           }, []);
         if (chunks.length >= 2) {
           const a = chunks.slice();
-          // deterministic rotate by remixSeed — still user's words
           const n = remixSeed % a.length;
           body = a.slice(n).concat(a.slice(0, n)).join("");
         }
@@ -244,27 +324,31 @@
 
     if (hasText(data.want)) {
       const want = trim(data.want).replace(/[。！？]?$/, "");
-      const third = /^(对方|他们|她们|他|她|父母|爸妈)/.test(want);
-      if (third) {
-        if (tone === "direct") lines.push("我希望：" + want + "。");
+      // Avoid duplicating if want text is already clearly inside body
+      if (body.indexOf(want) === -1) {
+        const third = /^(对方|他们|她们|他|她|父母|爸妈)/.test(want);
+        if (third) {
+          if (tone === "direct") lines.push("我希望：" + want + "。");
+          else if (tone === "gentle") lines.push("如果可以，我希望：" + want + "。");
+          else if (tone === "measured") lines.push("我的期望是：" + want + "。");
+          else lines.push("我真正希望的是：" + want + "。");
+        } else if (tone === "direct") lines.push("我的请求是：" + want + "。");
         else if (tone === "gentle") lines.push("如果可以，我希望：" + want + "。");
-        else if (tone === "measured") lines.push("我的期望是：" + want + "。");
-        else lines.push("我真正希望的是：" + want + "。");
-      } else if (tone === "direct") {
-        lines.push("我的请求是：" + want + "。");
-      } else if (tone === "gentle") {
-        lines.push("如果可以，我希望：" + want + "。");
-      } else if (tone === "measured") {
-        lines.push("我想请你考虑的是：" + want + "。");
-      } else {
-        lines.push("我想请你理解的是：" + want + "。");
+        else if (tone === "measured") lines.push("我想请你考虑的是：" + want + "。");
+        else lines.push("我想请你理解的是：" + want + "。");
       }
     }
 
     if (hasText(data.worry) && tone !== "direct") {
-      lines.push("我也担心" + trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "") + "，所以想提前说明。");
+      const w = trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "");
+      if (body.indexOf(w) === -1) {
+        lines.push("我也担心" + w + "，所以想提前说明。");
+      }
     } else if (hasText(data.worry) && tone === "direct") {
-      lines.push("另外补充一点：我担心" + trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "") + "。");
+      const w = trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "");
+      if (body.indexOf(w) === -1) {
+        lines.push("另外补充一点：我担心" + w + "。");
+      }
     }
 
     Object.keys(data.guide || {}).forEach((k) => {
@@ -278,48 +362,30 @@
 
   function buildNextSteps(data) {
     const steps = [];
-    steps.push("通读一遍草稿，删掉任何你不确定、或对方无法核实的句子。");
-    if (hasText(data.to)) {
-      steps.push("选一个对方较容易接收的渠道与时机发送（例如工作日白天、而非深夜）。");
-    } else {
-      steps.push("确认接收对象与发送渠道，再发出去。");
-    }
+    steps.push("通读一遍，删掉任何不确定、或对方无法核实的句子。");
+    if (hasText(data.to)) steps.push("选一个对方较容易接收的渠道与时机发送。");
+    else steps.push("确认接收对象与发送渠道，再发出去。");
     if (data.type === "request" || data.type === "negotiate") {
-      steps.push("发送后给对方一点回复时间；若约定了期限，可在日历里标一下跟进。");
+      steps.push("发送后给对方一点回复时间。");
     } else if (data.type === "decline") {
-      steps.push("发出后不必反复解释；若对方追问，可简短重申边界即可。");
+      steps.push("发出后不必反复解释；若对方追问，可简短重申边界。");
     } else if (data.type === "apology") {
-      steps.push("若你提到了补救行动，按你写下的内容执行，比再发一长段更有用。");
+      steps.push("若提到了补救行动，按写下的内容执行往往更有用。");
     } else {
-      steps.push("发出后，把对方的回应也记下来，方便下次把话说得更准。");
+      steps.push("发出后，把对方的回应也记下来，方便下次说得更准。");
     }
     return steps.slice(0, 3);
   }
 
   function needsGuide(data) {
     const gaps = [];
-    if (!hasText(data.mess) || trim(data.mess).length < 12) {
-      gaps.push({
-        id: "more_context",
-        prompt: "这件事里，最关键的事实是什么？（时间、地点、已经发生的事）",
-        placeholder: "只写你确定的事实即可",
-      });
-    }
     if (!hasText(data.want)) {
-      gaps.push({
-        id: "want",
-        prompt: "你希望对方明白或做到什么？",
-        placeholder: "一句话就够",
-      });
+      gaps.push({ id: "want", prompt: "你希望对方明白或做到什么？", placeholder: "一句话就够" });
     }
     if (!hasText(data.to)) {
-      gaps.push({
-        id: "to",
-        prompt: "这话主要是写给谁的？",
-        placeholder: "比如：主管、父母、房东",
-      });
+      gaps.push({ id: "to", prompt: "这话主要是写给谁的？", placeholder: "比如：主管、父母、房东" });
     }
-    return gaps.slice(0, 3);
+    return gaps.slice(0, 2);
   }
 
   function collectForm() {
@@ -343,6 +409,7 @@
         measured: buildDraft(data, "measured", seed),
       },
       next: buildNextSteps(data),
+      messy: trim(data.mess),
     };
   }
 
@@ -353,7 +420,6 @@
       .map(trim)
       .filter(Boolean)
       .filter((p) => !/^(爸、妈|合租|同事|朋友|房东|主管|导师|辅导员)/.test(p) || p.length > 18);
-    // Prefer a middle body line over greeting/closing glue
     let pick = "";
     for (const p of parts) {
       if (/谢谢|请您考虑|以上是|关系还是照旧|方便时回复/.test(p)) continue;
@@ -371,10 +437,52 @@
     return firstSentence(state.mess) || "我把难事写清楚了。";
   }
 
+  function syncChips() {
+    $$(".chip").forEach((chip) => {
+      const on = chip.getAttribute("data-type") === state.type;
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function fillFormFromState() {
+    $("#input-mess").value = state.mess || "";
+    $("#input-to").value = state.to || "";
+    $("#input-want").value = state.want || "";
+    $("#input-worry").value = state.worry || "";
+    syncChips();
+    updateWriteButton();
+  }
+
+  function setDetailsOpen(open) {
+    const d = $("#more-details");
+    if (d) d.open = !!open;
+  }
+
   function renderResult() {
     const r = state.result;
     if (!r) return;
 
+    const isDemo = state.source === "daily-demo" || state.source === "example";
+    const kicker = $("#result-kicker");
+    if (state.mode === "daily" && state.daily) {
+      kicker.textContent = "今日难事 · " + state.daily.title;
+    } else if (state.source === "paste") {
+      kicker.textContent = "来自你粘贴的草稿";
+    } else if (state.source === "example") {
+      kicker.textContent = "示例整理";
+    } else {
+      kicker.textContent = "";
+    }
+
+    $("#result-title").textContent = "可以发出去的一版";
+    $("#result-sub").textContent = isDemo
+      ? "这是示例整理。可直接看怎么写；也可点「换成我的说法」。"
+      : "只重组了你写过的话，没有额外编造。复制后自己决定是否发送。";
+
+    const draft = r.drafts[state.tone] || r.drafts.balanced;
+    $("#out-draft").value = draft;
+    $("#out-draft-preview").textContent = draft;
+    $("#out-messy").textContent = r.messy || "（暂无原文）";
     $("#out-core").textContent = r.core;
     $("#out-want").textContent = r.want;
 
@@ -398,8 +506,6 @@
       careCard.hidden = true;
     }
 
-    $("#out-draft").value = r.drafts[state.tone] || r.drafts.balanced;
-
     $$(".tone-btn").forEach((btn) => {
       const on = btn.getAttribute("data-tone") === state.tone;
       btn.classList.toggle("is-active", on);
@@ -415,12 +521,43 @@
     });
 
     $("#copy-feedback").textContent = "";
+    setDetailsOpen(false);
+
+    const makeMine = $("#make-mine-block");
+    if (isDemo) {
+      makeMine.hidden = false;
+      makeMine.querySelector("button").textContent = "换成我的说法";
+      $(".make-mine-hint", makeMine).textContent = "会带上示例原文，改几个字再整理。";
+    } else if (state.source === "edited" || state.source === "paste") {
+      makeMine.hidden = false;
+      makeMine.querySelector("button").textContent = "返回修改原文";
+      $(".make-mine-hint", makeMine).textContent = "回到编辑框，改完再整理。";
+    } else {
+      makeMine.hidden = true;
+    }
 
     const shareLead = $("#share-lead");
-    if (state.mode === "daily") {
-      shareLead.textContent = "今日难事可做成练习卡；默认不带私人长文，你可选择是否放上一句整理后的话。";
+    shareLead.textContent =
+      state.mode === "daily" ? "今日练习卡默认不含长文。" : "默认不带私人正文。";
+
+    const back = $("#btn-result-back");
+    if (state.source === "paste") {
+      back.setAttribute("data-action", "back-landing");
+      back.textContent = "← 返回";
+    } else if (state.source === "daily-demo" || state.source === "example") {
+      back.setAttribute("data-action", "back-landing");
+      back.textContent = "← 返回";
     } else {
-      shareLead.textContent = "默认是隐私安全的品牌卡，不会带上你的私人文字。";
+      back.setAttribute("data-action", "back-write");
+      back.textContent = "← 返回修改";
+    }
+
+    const improve = $("#improve-block");
+    const gaps = needsGuide(state);
+    if (gaps.length && !isDemo) {
+      improve.hidden = false;
+    } else {
+      improve.hidden = true;
     }
   }
 
@@ -458,30 +595,28 @@
   }
 
   function updateWriteButton() {
-    const ok = trim($("#input-mess").value).length >= 4;
+    const ok = trim($("#input-mess").value).length >= 1;
     $("#btn-clarify").disabled = !ok;
     const len = trim($("#input-mess").value).length;
     const hint = $("#mess-hint");
     if (!hint) return;
-    if (len === 0) hint.textContent = "写满几句就够用了";
-    else if (len < 20) hint.textContent = "再多写一点事实，整理会更稳";
-    else hint.textContent = "不错，可以点整理了";
+    if (len === 0) hint.textContent = "有字就能整理";
+    else hint.textContent = "可以点整理了";
+  }
+
+  function updatePasteButton() {
+    const ok = trim($("#input-paste").value).length >= 1;
+    $("#btn-paste").disabled = !ok;
   }
 
   function fullExportText() {
     const r = state.result;
     if (!r) return "";
     const draft = $("#out-draft").value;
-    const parts = [
-      "【这件事的核心】",
-      r.core,
-      "",
-      "【你真正想要的】",
-      r.want,
-    ];
+    const parts = ["【原文】", r.messy || "", "", "【核心】", r.core, "", "【想要的】", r.want];
     if (r.other) parts.push("", "【对方可能在意的】", r.other);
-    if (r.care) parts.push("", "【需要注意的分寸】", r.care);
-    parts.push("", "【草稿】", draft, "", "【接下来可以做的】");
+    if (r.care) parts.push("", "【分寸】", r.care);
+    parts.push("", "【可发送】", draft, "", "【下一步】");
     r.next.forEach((s, i) => parts.push(i + 1 + ". " + s));
     parts.push("", "—— 由「写清楚」在本地整理，内容未上传。");
     return parts.join("\n");
@@ -503,7 +638,7 @@
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
-      feedback.textContent = okMsg || "已复制。";
+      feedback.textContent = okMsg || "已复制，可以粘贴发出去。";
     } catch (e) {
       feedback.textContent = "复制失败，请手动选中后复制。";
     }
@@ -519,68 +654,118 @@
     state.tone = "balanced";
     state.remixSeed = 0;
     state.result = null;
-    $("#input-mess").value = "";
-    $("#input-to").value = "";
-    $("#input-want").value = "";
-    $("#input-worry").value = "";
-    const opt = $(".optional-block");
+    state.source = "blank";
+    fillFormFromState();
+    const opt = $("#optional-block");
     if (opt) opt.open = false;
-    $$(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
-    updateWriteButton();
   }
 
-  function applyDailySeed(daily) {
-    if (!daily) return;
-    state.type = daily.type || null;
-    state.to = (daily.seed && daily.seed.to) || "";
-    state.want = (daily.seed && daily.seed.want) || "";
-    state.worry = (daily.seed && daily.seed.worry) || "";
-    // Leave mess empty so user writes today's version; scene is guidance only
-    state.mess = "";
-    $("#input-mess").value = "";
-    $("#input-to").value = state.to;
-    $("#input-want").value = state.want;
-    $("#input-worry").value = state.worry;
-    const opt = $(".optional-block");
-    if (opt && (state.to || state.want || state.worry)) opt.open = true;
-    $$(".chip").forEach((chip) => {
-      const on = chip.getAttribute("data-type") === state.type;
-      chip.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    $("#input-mess").placeholder =
-      "根据今日情境，用你自己的话写一版。例如：" + (daily.hint || "先写下关键事实和你的请求。");
-    updateWriteButton();
+  function applyPayload(payload, meta) {
+    state.type = payload.type || null;
+    state.mess = payload.mess || payload.messy || "";
+    state.to = payload.to || (payload.seed && payload.seed.to) || "";
+    state.want = payload.want || (payload.seed && payload.seed.want) || "";
+    state.worry = payload.worry || (payload.seed && payload.seed.worry) || "";
+    state.guide = {};
+    state.tone = "balanced";
+    state.remixSeed = 0;
+    state.mode = meta.mode;
+    state.source = meta.source;
+    if (meta.daily !== undefined) state.daily = meta.daily;
   }
 
-  function enterWrite(mode) {
+  function goResultFromState() {
+    state.result = composeResult(state);
+    renderResult();
+    showView("view-result");
+  }
+
+  function fromPaste() {
+    const raw = $("#input-paste").value;
+    if (!trim(raw)) return;
+    const inferred = inferFromPaste(raw);
+    applyPayload(
+      {
+        type: inferred.type,
+        mess: raw,
+        to: inferred.to,
+        want: inferred.want,
+        worry: inferred.worry,
+      },
+      { mode: "private", source: "paste", daily: null }
+    );
+    goResultFromState();
+  }
+
+  function previewDaily() {
+    const daily =
+      state.daily ||
+      (window.XieQingChuChallenges && window.XieQingChuChallenges.getDaily(new Date()));
+    if (!daily || !daily.messy) return;
+    applyPayload(
+      {
+        type: daily.type,
+        mess: daily.messy,
+        to: daily.seed && daily.seed.to,
+        want: daily.seed && daily.seed.want,
+        worry: daily.seed && daily.seed.worry,
+      },
+      { mode: "daily", source: "daily-demo", daily: daily }
+    );
+    goResultFromState();
+  }
+
+  function applyExample(key) {
+    const ex = PRIVATE_EXAMPLES[key];
+    if (!ex) return;
+    applyPayload(ex, { mode: "private", source: "example", daily: null });
+    goResultFromState();
+  }
+
+  function enterWriteBlank() {
     resetFormFields();
-    state.mode = mode;
+    state.mode = "private";
+    state.source = "blank";
+    state.daily = null;
+    $("#write-mode-hint").textContent = "私人";
+    $("#write-title").textContent = "先随便写一句也行";
+    $("#write-sub").textContent = "不用填完。有字就能整理。";
     const banner = $("#daily-banner");
-    if (mode === "daily" && state.daily) {
-      $("#write-mode-hint").textContent = "今日";
-      $("#write-title").textContent = "用你自己的话，写今天这一版。";
-      $("#write-sub").textContent = "情境只是练习背景；草稿只重组你输入的内容。";
-      banner.classList.remove("hidden");
-      banner.hidden = false;
-      $("#write-daily-title").textContent = state.daily.title;
-      applyDailySeed(state.daily);
-    } else {
-      state.mode = "private";
-      $("#write-mode-hint").textContent = "私人";
-      $("#write-title").textContent = "先随便写，不用组织语言。";
-      $("#write-sub").textContent = "想到什么写什么就好。后面只重组你自己的话。";
-      banner.classList.add("hidden");
-      banner.hidden = true;
-      $("#input-mess").placeholder = "比如：这周实在来不及交，想跟主管说能不能延几天……";
-    }
+    banner.classList.add("hidden");
+    banner.hidden = true;
     showView("view-write");
     setTimeout(() => $("#input-mess").focus(), 50);
   }
 
-  function goResult() {
-    state.result = composeResult(state);
-    renderResult();
-    showView("view-result");
+  function makeMine() {
+    fillFormFromState();
+    const opt = $("#optional-block");
+    if (opt && (state.to || state.want || state.worry || state.type)) opt.open = true;
+
+    if (state.mode === "daily" && state.daily) {
+      $("#write-mode-hint").textContent = "今日";
+      $("#write-title").textContent = "改成你的说法";
+      $("#write-sub").textContent = "框里是今天的示例原文，改几个字再整理就行。";
+      const banner = $("#daily-banner");
+      banner.classList.remove("hidden");
+      banner.hidden = false;
+      $("#write-daily-title").textContent = state.daily.title;
+    } else {
+      $("#write-mode-hint").textContent = "私人";
+      $("#write-title").textContent = state.source === "paste" ? "改你粘贴的原文" : "改成你的说法";
+      $("#write-sub").textContent = "改完点整理即可。";
+      const banner = $("#daily-banner");
+      banner.classList.add("hidden");
+      banner.hidden = true;
+    }
+    state.source = "edited";
+    showView("view-write");
+    updateWriteButton();
+    setTimeout(() => {
+      $("#input-mess").focus();
+      const v = $("#input-mess").value;
+      $("#input-mess").setSelectionRange(v.length, v.length);
+    }, 50);
   }
 
   function renderLanding() {
@@ -590,11 +775,26 @@
     state.daily = daily;
     $("#landing-date").textContent = api.formatDate(new Date());
     $("#daily-title").textContent = daily.title;
-    $("#daily-scene").textContent = daily.scene;
-    $("#daily-hint").textContent = "写清提示：" + daily.hint;
-  }
+    const scene = $("#daily-scene");
+    if (scene) scene.textContent = daily.scene || "";
 
-  /* —— Share card (Canvas) —— */
+    // Live proof: assemble today's sendable paragraph from baked-in messy sample only.
+    const messyEl = $("#landing-messy");
+    const clearEl = $("#landing-clear");
+    if (messyEl && clearEl && daily.messy) {
+      messyEl.textContent = daily.messy;
+      const payload = {
+        type: daily.type,
+        mess: daily.messy,
+        to: (daily.seed && daily.seed.to) || "",
+        want: (daily.seed && daily.seed.want) || "",
+        worry: (daily.seed && daily.seed.worry) || "",
+        guide: {},
+      };
+      clearEl.textContent = buildDraft(payload, "balanced", 0);
+    }
+    updatePasteButton();
+  }
 
   function wrapText(ctx, text, maxWidth) {
     const chars = String(text || "").split("");
@@ -605,9 +805,7 @@
       if (ctx.measureText(test).width > maxWidth && line) {
         lines.push(line);
         line = chars[i];
-      } else {
-        line = test;
-      }
+      } else line = test;
     }
     if (line) lines.push(line);
     return lines;
@@ -618,35 +816,23 @@
     const ctx = canvas.getContext("2d");
     const W = canvas.width;
     const H = canvas.height;
-
-    // Paper background
     ctx.fillStyle = "#f7f1e6";
     ctx.fillRect(0, 0, W, H);
-
-    // Subtle top wash
     const grad = ctx.createLinearGradient(0, 0, 0, 420);
     grad.addColorStop(0, "rgba(107, 79, 58, 0.08)");
     grad.addColorStop(1, "rgba(247, 241, 230, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, 420);
-
-    // Frame
     ctx.strokeStyle = "rgba(42, 39, 34, 0.12)";
     ctx.lineWidth = 2;
     ctx.strokeRect(48, 48, W - 96, H - 96);
-
-    // Brand
     ctx.fillStyle = "#8a8276";
     ctx.font = "500 36px sans-serif";
     ctx.fillText(PRODUCT, 96, 140);
-
-    // Accent rule
     ctx.fillStyle = "#6b4f3a";
     ctx.fillRect(96, 168, 72, 6);
-
     let y = 250;
     ctx.fillStyle = "#2a2722";
-
     if (opts.kind === "daily") {
       ctx.font = "600 32px sans-serif";
       ctx.fillStyle = "#6b4f3a";
@@ -654,62 +840,39 @@
       y += 70;
       ctx.fillStyle = "#2a2722";
       ctx.font = "600 64px serif";
-      const titleLines = wrapText(ctx, opts.title || "", W - 192);
-      titleLines.slice(0, 3).forEach((ln) => {
+      wrapText(ctx, opts.title || "", W - 192).slice(0, 3).forEach((ln) => {
         ctx.fillText(ln, 96, y);
         y += 84;
       });
       y += 20;
-      if (opts.includeText && opts.line) {
-        ctx.font = "400 40px sans-serif";
-        ctx.fillStyle = "#5a544a";
-        const bodyLines = wrapText(ctx, "「" + opts.line.replace(/^「|」$/g, "") + "」", W - 192);
-        bodyLines.slice(0, 6).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 58;
-        });
-      } else {
-        ctx.font = "400 38px sans-serif";
-        ctx.fillStyle = "#5a544a";
-        wrapText(ctx, "我在「写清楚」里练习把难事说清楚。", W - 192).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 56;
-        });
-      }
+      ctx.font = "400 40px sans-serif";
+      ctx.fillStyle = "#5a544a";
+      const body =
+        opts.includeText && opts.line
+          ? "「" + String(opts.line).replace(/^「|」$/g, "") + "」"
+          : "我在「写清楚」里练习把难事说清楚。";
+      wrapText(ctx, body, W - 192).slice(0, 6).forEach((ln) => {
+        ctx.fillText(ln, 96, y);
+        y += 58;
+      });
     } else {
-      // Private brand card
       ctx.font = "600 72px serif";
-      const headline = opts.includeText && opts.line ? null : "我把难事写清楚了";
-      if (headline) {
-        wrapText(ctx, headline, W - 192).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 96;
-        });
-        y += 24;
-        ctx.font = "400 38px sans-serif";
-        ctx.fillStyle = "#5a544a";
-        wrapText(ctx, "先随便写，再整理成一段说得出口的话。", W - 192).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 56;
-        });
-      } else {
-        ctx.font = "600 56px serif";
-        wrapText(ctx, "我把难事写清楚了", W - 192).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 78;
-        });
-        y += 28;
-        ctx.font = "400 40px sans-serif";
-        ctx.fillStyle = "#5a544a";
-        const bodyLines = wrapText(ctx, "「" + String(opts.line || "").replace(/^「|」$/g, "") + "」", W - 192);
-        bodyLines.slice(0, 7).forEach((ln) => {
-          ctx.fillText(ln, 96, y);
-          y += 58;
-        });
-      }
+      wrapText(ctx, "我把难事写清楚了", W - 192).forEach((ln) => {
+        ctx.fillText(ln, 96, y);
+        y += 96;
+      });
+      y += 24;
+      ctx.font = "400 38px sans-serif";
+      ctx.fillStyle = "#5a544a";
+      const body =
+        opts.includeText && opts.line
+          ? "「" + String(opts.line).replace(/^「|」$/g, "") + "」"
+          : "先随便写，再整理成一段说得出口的话。";
+      wrapText(ctx, body, W - 192).slice(0, 7).forEach((ln) => {
+        ctx.fillText(ln, 96, y);
+        y += 56;
+      });
     }
-
-    // Footer
     ctx.fillStyle = "#8a8276";
     ctx.font = "400 30px sans-serif";
     ctx.fillText(SITE_URL, 96, H - 120);
@@ -721,22 +884,11 @@
     const sheet = $("#share-sheet");
     sheet.classList.remove("hidden");
     sheet.hidden = false;
-
-    const isDaily = state.mode === "daily";
-    const toggle = $("#share-include-text");
-    const note = $("#share-sheet-note");
-    const label = $("#share-toggle-label");
-
-    if (isDaily) {
-      note.textContent = "今日难事练习卡。默认不含你的长文；勾选后可放上一句整理后的话。";
-      label.textContent = "把这段话放上卡片";
-      toggle.checked = false;
-    } else {
-      note.textContent = "私人事项默认生成隐私安全的品牌卡，不会带上你的正文。";
-      label.textContent = "把这段话放上卡片";
-      toggle.checked = false;
-    }
-
+    $("#share-sheet-note").textContent =
+      state.mode === "daily"
+        ? "今日难事练习卡。默认不含长文。"
+        : "默认隐私品牌卡，不会带上正文。";
+    $("#share-include-text").checked = false;
     refreshShareCanvas();
   }
 
@@ -750,18 +902,9 @@
     const include = $("#share-include-text").checked;
     const line = polishedOneLiner();
     if (state.mode === "daily" && state.daily) {
-      drawShareCard({
-        kind: "daily",
-        title: state.daily.title,
-        line: line,
-        includeText: include,
-      });
+      drawShareCard({ kind: "daily", title: state.daily.title, line, includeText: include });
     } else {
-      drawShareCard({
-        kind: "private",
-        line: line,
-        includeText: include,
-      });
+      drawShareCard({ kind: "private", line, includeText: include });
     }
   }
 
@@ -772,14 +915,17 @@
     a.download = "写清楚-" + stamp + ".png";
     a.href = canvas.toDataURL("image/png");
     a.click();
-    const feedback = $("#copy-feedback");
-    if (feedback) feedback.textContent = "分享卡已下载。";
+    $("#copy-feedback").textContent = "分享卡已下载。";
   }
 
-  // Events
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-action], [data-type], [data-tone]");
+    const t = e.target.closest("[data-action], [data-type], [data-tone], [data-example]");
     if (!t) return;
+
+    if (t.hasAttribute("data-example")) {
+      applyExample(t.getAttribute("data-example"));
+      return;
+    }
 
     if (t.hasAttribute("data-type")) {
       const type = t.getAttribute("data-type");
@@ -788,16 +934,16 @@
       if (!was) {
         t.setAttribute("aria-pressed", "true");
         state.type = type;
-      } else {
-        state.type = null;
-      }
+      } else state.type = null;
       return;
     }
 
     if (t.hasAttribute("data-tone")) {
       state.tone = t.getAttribute("data-tone");
       if (state.result) {
-        $("#out-draft").value = state.result.drafts[state.tone];
+        const draft = state.result.drafts[state.tone];
+        $("#out-draft").value = draft;
+        $("#out-draft-preview").textContent = draft;
         $$(".tone-btn").forEach((btn) => {
           const on = btn.getAttribute("data-tone") === state.tone;
           btn.classList.toggle("is-active", on);
@@ -811,87 +957,91 @@
     const action = t.getAttribute("data-action");
     if (!action) return;
 
-    if (action === "start-daily") {
-      enterWrite("daily");
+    if (action === "from-paste") {
+      fromPaste();
       return;
     }
-
+    if (action === "preview-daily") {
+      previewDaily();
+      return;
+    }
     if (action === "start-private") {
-      enterWrite("private");
+      enterWriteBlank();
       return;
     }
-
+    if (action === "make-mine") {
+      makeMine();
+      return;
+    }
     if (action === "back-landing") {
       showView("view-landing");
       return;
     }
-
     if (action === "back-write") {
       showView("view-write");
       return;
     }
-
+    if (action === "back-result") {
+      showView("view-result");
+      return;
+    }
     if (action === "restart") {
       resetFormFields();
+      if ($("#input-paste")) $("#input-paste").value = "";
+      updatePasteButton();
+      renderLanding();
       showView("view-landing");
       return;
     }
-
     if (action === "clarify") {
       collectForm();
       state.remixSeed = 0;
+      state.source = "edited";
+      goResultFromState();
+      return;
+    }
+    if (action === "open-guide") {
       const gaps = needsGuide(state);
-      if (gaps.length === 0) {
-        goResult();
-      } else if (hasText(state.mess) && hasText(state.want) && trim(state.mess).length >= 20) {
-        goResult();
-      } else {
-        renderGuide(gaps);
-        showView("view-guide");
-      }
+      if (!gaps.length) return;
+      renderGuide(gaps);
+      showView("view-guide");
       return;
     }
-
     if (action === "skip-guide") {
-      goResult();
+      showView("view-result");
       return;
     }
-
     if (action === "from-guide") {
       readGuideAnswers();
-      goResult();
+      state.remixSeed = 0;
+      goResultFromState();
       return;
     }
-
     if (action === "copy-draft") {
-      copyText($("#out-draft").value, "草稿已复制，可以粘贴发出去。");
+      copyText($("#out-draft").value, "已复制，可以粘贴到微信发出去。");
       return;
     }
-
     if (action === "copy-all") {
       copyText(fullExportText(), "全部整理已复制。");
       return;
     }
-
     if (action === "remix") {
-      collectForm();
       state.remixSeed = (state.remixSeed || 0) + 1;
       state.result = composeResult(state);
-      $("#out-draft").value = state.result.drafts[state.tone];
+      const draft = state.result.drafts[state.tone];
+      $("#out-draft").value = draft;
+      $("#out-draft-preview").textContent = draft;
       $("#copy-feedback").textContent = "已换一种说法（仍只用你写过的话）。";
       return;
     }
-
     if (action === "open-share") {
       openShareSheet();
       return;
     }
-
     if (action === "close-share") {
       closeShareSheet();
       return;
     }
-
     if (action === "download-share") {
       downloadShare();
       return;
@@ -899,16 +1049,14 @@
   });
 
   $("#input-mess").addEventListener("input", updateWriteButton);
+  $("#input-paste").addEventListener("input", updatePasteButton);
   $("#share-include-text").addEventListener("change", refreshShareCanvas);
-
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("#share-sheet").hidden) {
-      closeShareSheet();
-    }
+    if (e.key === "Escape" && !$("#share-sheet").hidden) closeShareSheet();
   });
 
-  // Init
   renderLanding();
   showView("view-landing");
   updateWriteButton();
+  updatePasteButton();
 })();

@@ -1,0 +1,63 @@
+# 写清楚 (Xie Qing Chu)
+
+> Chinese-first, client-side writing tool: turn a hard-to-send message into one copyable paragraph — privately, without making the situation worse.
+
+- Site (intended public URL): https://lurui1997.github.io/clear/
+- Repo: https://github.com/lurui1997/clear
+- Author: Dru Lu / 路睿 (lurui1997)
+- Not an official Grok / xAI / Cursor product.
+
+## What it is / 这是什么
+
+Ordinary people often write a difficult message in WeChat, then freeze. 写清楚 is a free static web app that reorganizes that draft into one sendable paragraph. It is a writing assistant, not legal, psychological, or medical advice.
+
+普通人常在微信里写好难事，又不敢发。「写清楚」把那段话整理成一句能发出去的话。写作助手，不是法律 / 心理 / 医疗建议。
+
+## Core promise / 核心承诺
+
+1. Get a hard thing said.
+2. Keep it private by default.
+3. Do not invent facts that make the situation worse.
+
+## How generation works / 生成如何工作（实现要点）
+
+- Fully client-side. Open `index.html` or any static host. No backend, no API keys in the frontend, no runtime cloud LLM call.
+- Drafts are **assembled from the user’s (or sample’s) own words** with light glue (greeting / closing / tone connectors). The code does **not** invent names, numbers, events, or admissions absent from the input.
+- Optional light inference from pasted text only extracts phrases already present (recipient keywords, request-like clauses, “担心…”). It never expands 「主管」 into 「直属主管」 unless the user wrote 直属.
+- If the paste already starts with 你好 / 您好 / a short address, the assembler does **not** prepend another greeting.
+- Default result UI is **one editable paragraph + Copy**. Analysis (core / worry / care / next steps / tone lab / share card) is collapsed behind 「还可以更清楚」.
+
+纯前端字符串组装；默认交付一段可复制正文；不上传、不调用云端模型。
+
+## Daily challenge / 今日难事
+
+- 60+ baked-in Chinese scenarios in `challenges.js`, each with a messy sample (`messy`) and optional seed fields.
+- Chosen deterministically from the local calendar date via a hash (`date + "|写清楚"` → index). Same day → same challenge; no server.
+- Landing shows a live before/after (messy → assembled paragraph). 「先看今天怎么写」 opens the full result with zero typing.
+
+## Main user paths / 主路径
+
+1. **Paste-first:** paste a draft → 「写成能发的一版」 → copy.
+2. **Zero-typing demo:** 「先看今天怎么写」 → sample result.
+3. **One-tap examples** or blank write (secondary).
+
+## Intentionally not done / 刻意不做
+
+No login, no analytics by default, no localStorage by default, no public feed, no rankings, no voice input, no chat bot, no API keys in the repo.
+
+## Files
+
+- `index.html` — UI + semantic meta / JSON-LD
+- `app.js` — assembly, paste inference, share canvas
+- `challenges.js` — daily library
+- `styles.css` — warm-paper stationery UI
+- `llms.txt` — this brief
+
+## Try locally
+
+```bash
+python3 -m http.server 8766
+# open http://127.0.0.1:8766
+```
+
+Or open `index.html` directly in a browser.
