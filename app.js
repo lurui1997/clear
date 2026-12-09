@@ -21,28 +21,28 @@
   const PRIVATE_EXAMPLES = {
     delay: {
       type: "request",
-      mess: "主管你好啊，这周那个报告我周五交不了了……家里临时有点事耽误了两天，进度拖了。能不能延到下周三？我这几天会加班把剩下的补完，不会再往后推了。",
+      mess: "那个报告啊……周五肯定交不了了 家里临时有点事耽误两天进度全拖了 你看能不能延到下周三啊 我这几天加班把剩下的补完 不会再往后推了 别觉得我不靠谱就行",
       to: "主管",
       want: "同意把报告延期到下周三提交",
       worry: "对方觉得我不靠谱，或者影响团队进度",
     },
     decline: {
       type: "decline",
-      mess: "那个周末改材料的事，我这次真帮不上了。这周自己的活已经排满了，连续加班好几天，再撑也撑不住。不是不愿意帮，是这次实在没空，关系还是照旧哈。",
+      mess: "那个啰 周末改材料的事 我其实不是不想帮 就是自己这周活已经排满了 连续加班好久 真的撑不住 你看这次能不能先找别人 关系还是照旧哈 别生气",
       to: "同事",
       want: "对方理解我这次没法帮忙，关系还能保持正常",
       worry: "直接拒绝会让对方觉得我不够义气",
     },
     family: {
       type: "explain",
-      mess: "爸妈一直希望我回家乡找个稳定工作。我这边已经决定留在现在的城市，工作也刚有起色，想再坚持一两年。不是不听他们的，是觉得现在回去会打断自己刚铺开的路。想找个合适的时机说清楚。",
+      mess: "就是……我想再在这边留一两年 工作刚有点起色 你们老催我回家乡找稳定工作 我不是不听 是现在回去路就断了 能不能少催一点啊",
       to: "父母",
       want: "他们明白我暂时不回去的原因，少一些催促",
       worry: "他们会觉得我不孝顺，或者觉得我固执",
     },
     landlord: {
       type: "negotiate",
-      mess: "卫生间的水龙头漏水已经一周了，地上经常积水，担心会渗到楼下。我上周微信里提过一次，还没修好。想再正式说一下，请尽快安排修理。",
+      mess: "那个水龙头漏了一周了地上老积水 我担心渗到楼下 上周微信提过怎么还没修啊 能不能尽快安排人来修一下",
       to: "房东",
       want: "尽快安排修好漏水的水龙头",
       worry: "拖太久把楼下也弄湿，责任说不清",
@@ -93,149 +93,12 @@
     return t.slice(0, 48).replace(/[，、\s]+$/, "") + "……";
   }
 
-  /**
-   * Light inference from pasted text only.
-   * Extracts labels/phrases that already appear in the text.
-   * Never invents names, dates, amounts, or admissions.
-   */
   function inferFromPaste(raw) {
-    const text = trim(raw);
-    const out = { type: null, to: "", want: "", worry: "" };
-    if (!text) return out;
-
-    // Recipient: only if an addressable role/name-like phrase appears near the start
-    const head = text.slice(0, 40);
-    // Use the exact matched phrase from the user's text — never expand labels.
-    const toRes = [
-      /直属主管|主管|领导|经理|老板/,
-      /爸妈|父母|爸爸|妈妈/,
-      /房东/,
-      /合租室友|室友|合租/,
-      /同事/,
-      /朋友|好友/,
-      /老师|导师|辅导员/,
-    ];
-    for (const re of toRes) {
-      const m = head.match(re) || text.match(re);
-      if (m) {
-        out.to = m[0] === "合租" ? "室友" : m[0];
-        // "合租" alone is a situation word; prefer 室友 only when 合租 appears as living context.
-        if (m[0] === "合租") out.to = "室友";
-        break;
-      }
-    }
-    // If text starts with "X你好/您好" capture X only when short and already in text
-    const greet = text.match(/^([\u4e00-\u9fffA-Za-z]{1,8})(你好|您好|，|：)/);
-    if (!out.to && greet) out.to = greet[1];
-
-    // Type from wording already present
-    if (/对不起|抱歉|道歉|失误|发错/.test(text)) out.type = "apology";
-    else if (/帮不上|没法帮|拒绝|不去了|不参与|不方便帮忙|真帮不上/.test(text)) out.type = "decline";
-    else if (/能不能|可不可以|想请|申请|请假|延期|延到|帮忙看一下/.test(text)) out.type = "request";
-    else if (/商量|协商|谈一下|希望谈到|安排修理|涨幅/.test(text)) out.type = "negotiate";
-    else if (/想说清楚|解释|不是不|想说明|决定留/.test(text)) out.type = "explain";
-
-    // Want: pull a request-like clause that already exists
-    const wantMatch =
-      text.match(/(?:能不能|可不可以|希望|想请你?们?|请(?:尽快|您|你)?)([^。！？\n]{4,36})/) ||
-      text.match(/(?:我的请求是|我想|希望能)([^。！？\n]{4,36})/);
-    if (wantMatch) {
-      out.want = trim(wantMatch[0]).replace(/^[，、\s]+/, "");
-    }
-
-    // Worry: only if user wrote 担心/怕
-    const worryMatch = text.match(/(?:担心|害怕|怕)([^。！？\n]{2,40})/);
-    if (worryMatch) {
-      out.worry = trim(worryMatch[0]);
-    }
-
-    return out;
+    return globalThis.XieQingChuDraft.inferFromPaste(raw);
   }
 
-  function addressLine(to, tone) {
-    const who = trim(to);
-    if (!who) return "";
-    if (/主管|领导|经理|老板/.test(who)) {
-      return tone === "direct" ? who + "，您好。" : who + "您好，";
-    }
-    if (/爸|妈|父母|家里人|家人/.test(who)) {
-      return tone === "direct" ? "爸、妈：" : "爸、妈，我想跟你们说一件事。";
-    }
-    if (/房东|商家|客服|物业|站点/.test(who)) {
-      return tone === "gentle" ? who + "您好，" : who + "，您好。";
-    }
-    if (/同事|朋友|室友|学长|同学|好友/.test(who)) {
-      return tone === "gentle" ? who + "，跟你说一声：" : who + "，";
-    }
-    return tone === "gentle" ? who + "，" : who + "：";
-  }
-
-  function closingLine(type, tone) {
-    if (tone === "measured") {
-      if (type === "apology") return "以上情况如实说明，也请您酌情理解。";
-      if (type === "request") return "若方便，请您考虑；有需要我配合的地方，也请直接告知。";
-      if (type === "decline") return "这次确实安排不过来；之后若有我力所能及的事，我们可以再商量。";
-      if (type === "negotiate") return "希望我们能找到一个双方都可执行的安排。";
-      if (type === "explain") return "我想先把情况说清楚，也愿意听你的想法。";
-      return "以上是我想说明的，谢谢你抽出时间看完。";
-    }
-    if (type === "apology") {
-      return tone === "direct" ? "以上情况如实说明，请您谅解。" : "给您添麻烦了，也谢谢您的理解。";
-    }
-    if (type === "request") {
-      return tone === "direct" ? "请您考虑一下，方便时回复我即可。" : "如果可以，麻烦您考虑一下；有什么需要我配合的，也请直接告诉我。";
-    }
-    if (type === "decline") {
-      return tone === "direct" ? "这次确实没法帮忙，之后有我力所能及的事再说。" : "这次实在帮不上，希望你能理解；关系还是照旧。";
-    }
-    if (type === "negotiate") {
-      return tone === "direct" ? "请尽快处理，并告知安排。" : "麻烦尽快安排，有进展也请告诉我一声。";
-    }
-    if (type === "explain") {
-      return tone === "direct" ? "我想把情况说清楚，也听听你们的想法。" : "我想先把想法说清楚，也希望你们能理解。";
-    }
-    return tone === "direct" ? "以上是我想说明的情况。" : "以上是我想说的，谢谢你看完。";
-  }
-
-  function softOpen(type, tone, to) {
-    if (tone === "direct") return "";
-    const plural = /爸|妈|父母|家里人|家人|你们/.test(trim(to || ""));
-    const you = plural ? "你们" : "你";
-    if (tone === "measured") {
-      if (type === "apology") return "想就这件事向" + you + "说明，并致歉。";
-      if (type === "decline") return "有件事想跟" + you + "说明一下边界。";
-      if (type === "request") return "有件事想请" + you + "帮忙看一下是否可行。";
-      if (type === "negotiate") return "有个安排想跟" + you + "商量一个双方都方便的做法。";
-      if (type === "explain") return "想把这件事的来龙去脉跟" + you + "说清楚。";
-      return "想跟" + you + "说明一件事。";
-    }
-    if (type === "apology") return "我想就这件事向" + you + "说明并道歉。";
-    if (type === "decline") return "有件事想跟" + you + "直说一下。";
-    if (type === "request") return "有件事想请" + you + "帮忙看一下。";
-    if (type === "negotiate") return "有个问题想跟" + you + "确认并协商一下。";
-    if (type === "explain") return "想跟" + you + "把这件事说清楚。";
-    return "想跟" + you + "说明一件事。";
-  }
-
-  function softenBody(body, tone) {
-    let b = body;
-    if (tone === "gentle") {
-      b = b
-        .replace(/实在没办法/g, "这次确实有些困难")
-        .replace(/必须/g, "希望能")
-        .replace(/立刻|马上/g, "尽快");
-    } else if (tone === "direct") {
-      b = b
-        .replace(/有点不太方便/g, "不方便")
-        .replace(/能不能麻烦/g, "请")
-        .replace(/希望您理解/g, "请您理解");
-    } else if (tone === "measured") {
-      b = b
-        .replace(/必须马上/g, "希望尽快")
-        .replace(/绝对不行/g, "这次确实有困难")
-        .replace(/你应该/g, "希望可以");
-    }
-    return b;
+  function buildDraft(data, tone, remixSeed) {
+    return globalThis.XieQingChuDraft.buildDraft(data, tone, remixSeed);
   }
 
   function buildCore(data) {
@@ -264,7 +127,7 @@
 
   function buildOther(data) {
     if (!hasText(data.worry)) return null;
-    return "根据提到的担心：" + trim(data.worry).replace(/[。！？]?$/, "") + "。说明时可以主动提到已考虑到这一点。";
+    return "根据你私下提到的担心：" + trim(data.worry).replace(/[。！？]?$/, "") + "。（这不会写进要发出去的正文。）";
   }
 
   function buildCare(data) {
@@ -275,89 +138,11 @@
     if (data.type === "negotiate" || data.type === "request") {
       tips.push("请求尽量具体（时间、范围），并留下对方可以说「不」的空间。");
     }
-    if (data.type === "explain" && /家人|父母|爸|妈/.test(data.to + data.mess)) {
+    if (data.type === "explain" && /家人|父母|爸|妈/.test((data.to || "") + (data.mess || ""))) {
       tips.push("跟亲近的人说明决定时，先讲事实与感受，再谈结论。");
     }
     if (!tips.length) return null;
     return tips.slice(0, 2).join("");
-  }
-
-  function alreadyHasGreeting(text) {
-    const t = trim(text);
-    if (!t) return false;
-    // Leading greeting / address already present — do not prepend another.
-    return /^(?:[一-鿿A-Za-z0-9]{1,12})?(?:你好|您好|嗨|哈喽)|^(?:爸|妈|父母)|^(?:[一-鿿]{1,8})(?:，|：)/.test(t);
-  }
-
-  function buildDraft(data, tone, remixSeed) {
-    const lines = [];
-    let body = trim(data.mess);
-    const hasGreet = alreadyHasGreeting(body);
-    if (!hasGreet) {
-      const addr = addressLine(data.to, tone);
-      if (addr) lines.push(addr);
-      const open = softOpen(data.type, tone, data.to);
-      if (open) lines.push(open);
-    }
-
-    if (body) {
-      body = softenBody(body, tone);
-      if (remixSeed && remixSeed > 0) {
-        const chunks = body
-          .split(/([。！？\n]+)/)
-          .reduce((acc, cur, i, arr) => {
-            if (i % 2 === 0 && trim(cur)) {
-              const punct = arr[i + 1] || "。";
-              acc.push(trim(cur) + (/[。！？]/.test(punct) ? punct.replace(/\n/g, "") : "。"));
-            }
-            return acc;
-          }, []);
-        if (chunks.length >= 2) {
-          const a = chunks.slice();
-          const n = remixSeed % a.length;
-          body = a.slice(n).concat(a.slice(0, n)).join("");
-        }
-      }
-      if (!/[。！？]$/.test(body)) body += "。";
-      lines.push(body);
-    }
-
-    if (hasText(data.want)) {
-      const want = trim(data.want).replace(/[。！？]?$/, "");
-      // Avoid duplicating if want text is already clearly inside body
-      if (body.indexOf(want) === -1) {
-        const third = /^(对方|他们|她们|他|她|父母|爸妈)/.test(want);
-        if (third) {
-          if (tone === "direct") lines.push("我希望：" + want + "。");
-          else if (tone === "gentle") lines.push("如果可以，我希望：" + want + "。");
-          else if (tone === "measured") lines.push("我的期望是：" + want + "。");
-          else lines.push("我真正希望的是：" + want + "。");
-        } else if (tone === "direct") lines.push("我的请求是：" + want + "。");
-        else if (tone === "gentle") lines.push("如果可以，我希望：" + want + "。");
-        else if (tone === "measured") lines.push("我想请你考虑的是：" + want + "。");
-        else lines.push("我想请你理解的是：" + want + "。");
-      }
-    }
-
-    if (hasText(data.worry) && tone !== "direct") {
-      const w = trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "");
-      if (body.indexOf(w) === -1) {
-        lines.push("我也担心" + w + "，所以想提前说明。");
-      }
-    } else if (hasText(data.worry) && tone === "direct") {
-      const w = trim(data.worry).replace(/^担心/, "").replace(/[。！？]?$/, "");
-      if (body.indexOf(w) === -1) {
-        lines.push("另外补充一点：我担心" + w + "。");
-      }
-    }
-
-    Object.keys(data.guide || {}).forEach((k) => {
-      const v = trim(data.guide[k]);
-      if (v) lines.push(v.endsWith("。") ? v : v + "。");
-    });
-
-    lines.push(closingLine(data.type, tone));
-    return lines.filter(Boolean).join("\n");
   }
 
   function buildNextSteps(data) {
@@ -527,11 +312,13 @@
     if (isDemo) {
       makeMine.hidden = false;
       makeMine.querySelector("button").textContent = "换成我的说法";
-      $(".make-mine-hint", makeMine).textContent = "会带上示例原文，改几个字再整理。";
+      const hint1 = $(".make-mine-hint", makeMine);
+      if (hint1) hint1.textContent = "会带上示例原文，改几个字再整理。";
     } else if (state.source === "edited" || state.source === "paste") {
       makeMine.hidden = false;
       makeMine.querySelector("button").textContent = "返回修改原文";
-      $(".make-mine-hint", makeMine).textContent = "回到编辑框，改完再整理。";
+      const hint2 = $(".make-mine-hint", makeMine);
+      if (hint2) hint2.textContent = "回到编辑框，改完再整理。";
     } else {
       makeMine.hidden = true;
     }
@@ -778,21 +565,7 @@
     const scene = $("#daily-scene");
     if (scene) scene.textContent = daily.scene || "";
 
-    // Live proof: assemble today's sendable paragraph from baked-in messy sample only.
-    const messyEl = $("#landing-messy");
-    const clearEl = $("#landing-clear");
-    if (messyEl && clearEl && daily.messy) {
-      messyEl.textContent = daily.messy;
-      const payload = {
-        type: daily.type,
-        mess: daily.messy,
-        to: (daily.seed && daily.seed.to) || "",
-        want: (daily.seed && daily.seed.want) || "",
-        worry: (daily.seed && daily.seed.worry) || "",
-        guide: {},
-      };
-      clearEl.textContent = buildDraft(payload, "balanced", 0);
-    }
+    // 首屏可见对照固定为已验收的金标（静态 HTML 中的 h06 原文），不随日期轮换覆盖。
     updatePasteButton();
   }
 
@@ -1054,6 +827,9 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("#share-sheet").hidden) closeShareSheet();
   });
+
+  // Expose draft API for local verification scripts
+  window.XieQingChuDraft = window.XieQingChuDraft;
 
   renderLanding();
   showView("view-landing");

@@ -57,77 +57,43 @@
     <section id="view-landing" class="view view-landing" aria-labelledby="landing-title">
       <header class="site-header">
         <p class="brand">写清楚</p>
-        <p class="brand-tag">路睿 / Dru Lu</p>
       </header>
 
       <main id="main" class="landing-main">
-        <div class="fold">
-          <div class="fold-primary">
-            <h1 id="landing-title" class="landing-hero-title">把难事说清楚，再发出去——不把事情说糟。</h1>
-            <p class="landing-hero-lead">
-              不是填完一张写作表单。是把微信里已经写好、又不敢发的那段话，整理成<strong>一句能发出去的话</strong>；全程留在你的浏览器里。
-            </p>
+        <h1 id="landing-title" class="landing-hero-title">把难事说清楚，再发出去</h1>
 
-            <ul class="craft-list" aria-label="可以自己验证的设计">
-              <li><span class="craft-key">不上传</span>整站静态运行，默认不发服务器、不留账号。</li>
-              <li><span class="craft-key">不编造</span>草稿只重组你写过的字，不发明事实、数字或承诺。</li>
-              <li><span class="craft-key">零输入可试</span>下方「今日对照」一点就能看见整理效果。</li>
-              <li><span class="craft-key">默认一段话</span>结果先给你可复制正文；分析报告要展开才看。</li>
-            </ul>
-
-            <div class="paste-card" aria-labelledby="paste-label">
-              <label class="field" for="input-paste">
-                <span id="paste-label" class="field-label">粘贴你已经写好的草稿</span>
-                <textarea id="input-paste" class="textarea-paste" rows="5" placeholder="从微信复制过来就行。比如：这周报告交不了了，能不能延到下周三……"></textarea>
-              </label>
-              <button type="button" class="btn btn-primary btn-block" id="btn-paste" data-action="from-paste" disabled>
-                写成能发的一版
-              </button>
-              <p class="privacy-line paste-privacy">
-                内容只留在你的浏览器里，默认不上传、不保存；写完请自己复制带走。
-              </p>
+        <figure class="letter-proof" aria-label="今日对照">
+          <div class="proof-compare" id="landing-proof">
+            <div class="proof-col proof-messy">
+              <p class="proof-label">原稿</p>
+              <p id="landing-messy" class="proof-text">那个玄关啊老是堆满快递进出都<span class="nw">费劲</span> 我其实也<span class="nw">不是</span>矫情就是真的<span class="nw">挡路</span>还担心<span class="nw">安全……</span>你们<span class="nw">能不能</span>收到就拿走啊别长期堆<span class="nw">门口</span></p>
+            </div>
+            <div class="proof-col proof-clear">
+              <p class="proof-label">能发的一版</p>
+              <p id="landing-clear" class="proof-text">合租室友，玄关老是堆满快递，进出都<span class="nw">费劲</span>。<span class="nw">能不能</span>收到就拿走，别长期堆在<span class="nw">门口</span>。这是真的<span class="nw">挡路</span>，也有安全<span class="nw">隐患</span>。</p>
             </div>
           </div>
+        </figure>
 
-          <aside class="fold-proof" aria-labelledby="proof-title">
-            <p class="date-chip" id="landing-date">今日难事</p>
-            <h2 id="proof-title" class="proof-heading">今日对照 · 不用打字</h2>
-            <p id="daily-title" class="proof-daily-title">项目要延期，怎么跟主管开口</p>
-            <div class="proof-compare" id="landing-proof">
-              <div class="proof-col proof-messy">
-                <p class="proof-label">随便写</p>
-                <p id="landing-messy" class="proof-text">主管你好啊，这周那个报告我周五交不了了……家里临时有点事耽误了两天，进度拖了。能不能延到下周三？我这几天会加班把剩下的补完，不会再往后推了。</p>
-              </div>
-              <div class="proof-col proof-clear">
-                <p class="proof-label">能发的一版</p>
-                <p id="landing-clear" class="proof-text">主管您好，这周那个报告我周五交不了了……家里临时有点事耽误了两天，进度拖了。能不能延到下周三？我这几天会加班把剩下的补完，不会再往后推了。如果可以，麻烦您考虑一下。</p>
-              </div>
-            </div>
-            <button type="button" class="btn btn-ghost btn-block" data-action="preview-daily">
-              先看今天怎么写
-            </button>
-            <p class="daily-zero-hint">打开完整结果（仍可复制一段话；细节默认收起）。</p>
-            <p id="daily-scene" class="sr-only"></p>
-          </aside>
-        </div>
-
-        <div class="landing-secondary">
-          <p class="examples-label">或者，一点看这类事怎么写</p>
-          <ul class="example-list" aria-label="私人示例">
-            <li><button type="button" class="example-btn" data-example="delay">跟主管说明需要延期</button></li>
-            <li><button type="button" class="example-btn" data-example="decline">拒绝额外帮忙但保持关系</button></li>
-            <li><button type="button" class="example-btn" data-example="family">跟家人解释一个决定</button></li>
-            <li><button type="button" class="example-btn" data-example="landlord">向房东把问题说清楚</button></li>
-          </ul>
-          <button type="button" class="btn btn-ghost btn-block" data-action="start-private" style="margin-top:0.85rem">
-            从空白开始写自己的事
+        <div class="paste-zone">
+          <label class="field" for="input-paste">
+            <span id="paste-label" class="sr-only">把写好的那段话贴在这里</span>
+            <textarea id="input-paste" class="textarea-paste" rows="2" placeholder="把写好的那段话贴在这里"></textarea>
+          </label>
+          <button type="button" class="btn btn-primary" id="btn-paste" data-action="from-paste" disabled>
+            写成能发的一版
           </button>
         </div>
+
+        <!-- 日期逻辑仍写入以下节点，仅供读屏 / agent，不在首屏显示 -->
+        <p class="sr-only" id="landing-date">今日难事</p>
+        <p class="sr-only" id="daily-title">快递柜满了总占用玄关</p>
+        <p id="daily-scene" class="sr-only"></p>
       </main>
 
       <footer class="site-footer">
-        <p>这是写作助手，不是法律、心理或医疗建议。若事情让你很难受，请向身边可信的人或专业机构寻求帮助。</p>
-        <p class="footer-meta"><a href="llms.txt">llms.txt</a> · <a href="https://github.com/lurui1997/clear">GitHub</a> · 非 Grok / xAI / Cursor 官方产品</p>
+        <p class="footer-line">写作助手，不是法律、心理或医疗建议。</p>
+        <p class="footer-meta">路睿 / Dru Lu · <a href="https://github.com/lurui1997/clear">GitHub</a></p>
       </footer>
     </section>
 
@@ -214,34 +180,34 @@
       <header class="flow-header">
         <button type="button" class="btn-text" id="btn-result-back" data-action="back-landing" aria-label="返回">← 返回</button>
         <p class="brand-sm">写清楚</p>
-        <button type="button" class="btn-text" data-action="restart">重新开始</button>
+        <span class="flow-header-spacer" aria-hidden="true"></span>
       </header>
 
       <main class="flow-main result-main">
-        <p id="result-kicker" class="result-kicker"></p>
-        <h1 id="result-title" class="flow-title">可以发出去的一版</h1>
-        <p class="flow-sub" id="result-sub">只重组了你写过的话，没有额外编造。</p>
+        <h1 id="result-title" class="sr-only">可以发出去的一版</h1>
+        <p id="result-kicker" class="sr-only"></p>
+        <p class="sr-only" id="result-sub"></p>
 
         <section class="sendable reveal" aria-labelledby="sendable-heading">
           <h2 id="sendable-heading" class="sr-only">可发送正文</h2>
-          <textarea id="out-draft" class="sendable-area" rows="8" aria-label="可发送的一版，可再改"></textarea>
+          <textarea id="out-draft" class="sendable-area" rows="4" aria-label="可发送的一版，可再改"></textarea>
           <div class="sendable-actions">
             <button type="button" class="btn btn-primary btn-block" id="btn-copy-draft" data-action="copy-draft">
               复制这段话
             </button>
-            <button type="button" class="btn btn-ghost" data-action="remix">换一种说法</button>
           </div>
           <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
         </section>
 
-        <div class="make-mine" id="make-mine-block" hidden>
-          <button type="button" class="btn btn-ghost btn-block" data-action="make-mine">换成我的说法</button>
-          <p class="make-mine-hint">会带上示例原文，改几个字再整理。</p>
-        </div>
-
         <details class="more-details" id="more-details">
           <summary>还可以更清楚</summary>
           <div class="more-details-body">
+            <div class="more-actions">
+              <button type="button" class="btn btn-ghost" data-action="remix">换一种说法</button>
+              <div class="make-mine" id="make-mine-block" hidden>
+                <button type="button" class="btn btn-ghost" data-action="make-mine">换成我的说法</button>
+              </div>
+            </div>
             <div class="compare-grid" id="compare-block">
               <article class="card card-messy">
                 <h2 class="card-title">原来的原文</h2>
@@ -298,9 +264,7 @@
           </div>
         </details>
 
-        <p class="disclaimer">
-          这是写作助手，不是法律、心理或医疗建议。若事情让你很难受，请向身边可信的人或专业机构寻求帮助。
-        </p>
+        <p class="disclaimer">写作助手，不是法律、心理或医疗建议。</p>
       </main>
     </section>
 
@@ -329,6 +293,7 @@
   </div>
 
   <script src="challenges.js"></script>
+  <script src="draft.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
