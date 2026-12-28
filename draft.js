@@ -83,7 +83,10 @@
     t = t.replace(/嗯+，?/g, "");
     t = t.replace(/额+，?/g, "");
     t = t.replace(/就是说/g, "");
-    t = t.replace(/[啊呗哈]/g, "");
+    t = t.replace(/[啊呗]/g, "");
+    // Drop filler 哈 / 哈哈, but keep 哈 inside words such as 哈尔滨 or 哈喽.
+    t = t.replace(/哈{2,}/g, "");
+    t = t.replace(/哈(?![\u4e00-\u9fff])/g, "");
     // Harmful self-undermining — never keep in outgoing letter
     t = t.replace(/别觉得我不靠谱就行/g, "");
     t = t.replace(/别觉得我不靠谱/g, "");
