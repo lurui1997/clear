@@ -80,8 +80,9 @@
     t = t.replace(/那个啰/g, "");
     t = t.replace(/其实/g, "");
     t = t.replace(/嘿嘿|呵呵/g, "");
-    t = t.replace(/嗯+，?/g, "");
-    t = t.replace(/额+，?/g, "");
+    // Drop filler 嗯 / 额, but keep them inside words such as 嗯哼 or 额尔古纳.
+    t = t.replace(/嗯+(?![\u4e00-\u9fff])，?/g, "");
+    t = t.replace(/额+(?![\u4e00-\u9fff])，?/g, "");
     t = t.replace(/就是说/g, "");
     t = t.replace(/[啊呗]/g, "");
     // Drop filler 哈 / 哈哈, but keep 哈 inside words such as 哈尔滨 or 哈喽.

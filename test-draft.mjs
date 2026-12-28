@@ -244,6 +244,14 @@ const GOLD = {
   assert(!filler.includes("哈哈"), "still drops laughter filler 哈哈");
 }
 
+
+{
+  const name = Draft.cleanBody("客户叫嗯哼，材料还没到，周五交不了方案，能不能延后两天", "balanced");
+  assert(name.includes("嗯哼"), "keeps 嗯哼 instead of stripping 嗯");
+  const place = Draft.cleanBody("额尔古纳的材料还没到，周五交不了方案，能不能延后两天", "balanced");
+  assert(place.includes("额尔古纳"), "keeps 额尔古纳 instead of stripping 额");
+}
+
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
