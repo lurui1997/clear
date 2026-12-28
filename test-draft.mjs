@@ -234,6 +234,16 @@ const GOLD = {
   });
 }
 
+
+{
+  const harbin = "客户在哈尔滨，材料还没寄到，周五交不了方案";
+  const out = Draft.cleanBody(harbin, "balanced");
+  assert(out.includes("哈尔滨"), "keeps 哈尔滨 instead of stripping 哈");
+  assert(!out.includes("尔滨") || out.includes("哈尔滨"), "does not leave 尔滨");
+  const filler = Draft.cleanBody("哈哈，那个报告周五交不了，能不能延到下周三", "balanced");
+  assert(!filler.includes("哈哈"), "still drops laughter filler 哈哈");
+}
+
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
