@@ -67,7 +67,13 @@
   }
 
   function polishClear(raw) {
-    return trim(raw).replace(/\s+/g, "").replace(/，{2,}/g, "，");
+    return trim(raw)
+      .replace(/\s+/g, function (space, offset, text) {
+        const before = text[offset - 1] || "";
+        const after = text[offset + space.length] || "";
+        return /[A-Za-z0-9]/.test(before) && /[A-Za-z0-9]/.test(after) ? " " : "";
+      })
+      .replace(/，{2,}/g, "，");
   }
 
   function stripNoise(s) {
