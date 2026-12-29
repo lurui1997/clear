@@ -259,6 +259,11 @@ const GOLD = {
   assert(out.includes("design review"), "clear draft preserves English word spacing");
   assert(out.includes("API testing"), "clear draft preserves spacing between technical words");
 }
+{
+  const out = Draft.cleanBody("保洁阿姨还没拿到门禁卡，能不能把备用卡给阿姨啊", "balanced");
+  assert((out.match(/阿姨/g) || []).length === 2, "keeps 阿姨 when removing filler particles");
+  assert(!out.includes("阿姨啊"), "still removes final filler 啊");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);

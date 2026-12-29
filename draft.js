@@ -90,7 +90,7 @@
     t = t.replace(/嗯+(?![\u4e00-\u9fff])，?/g, "");
     t = t.replace(/额+(?![\u4e00-\u9fff])，?/g, "");
     t = t.replace(/就是说/g, "");
-    t = t.replace(/[啊呗]/g, "");
+    t = t.replace(/啊(?!姨)|呗/g, "");
     // Drop filler 哈 / 哈哈, but keep 哈 inside words such as 哈尔滨 or 哈喽.
     t = t.replace(/哈{2,}/g, "");
     t = t.replace(/哈(?![\u4e00-\u9fff])/g, "");
