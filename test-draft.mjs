@@ -264,6 +264,12 @@ const GOLD = {
   assert((out.match(/阿姨/g) || []).length === 2, "keeps 阿姨 when removing filler particles");
   assert(!out.includes("阿姨啊"), "still removes final filler 啊");
 }
+{
+  const out = Draft.cleanBody("会议改到12/30，材料只完成了1/2 / 能不能再给我一天", "balanced");
+  assert(out.includes("12/30"), "keeps numeric dates");
+  assert(out.includes("1/2"), "keeps numeric fractions");
+  assert(!out.includes(" / "), "still treats spaced slashes as separators");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
