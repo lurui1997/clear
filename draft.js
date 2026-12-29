@@ -78,7 +78,16 @@
 
   function stripNoise(s) {
     let t = String(s || "");
-    t = t.replace(/[／/|]+/g, " ");
+    t = t.replace(/[／/|]+/g, function (separator, offset, text) {
+    if (
+      (separator === "/" || separator === "／") &&
+      /[0-9]/.test(text[offset - 1] || "") &&
+      /[0-9]/.test(text[offset + separator.length] || "")
+    ) {
+      return separator;
+    }
+    return " ";
+  });
     t = t.replace(/\r\n/g, "\n").replace(/\n+/g, " ");
     t = t.replace(/[ \t]+/g, " ");
     t = t.replace(/…+/g, " ");
