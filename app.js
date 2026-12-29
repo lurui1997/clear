@@ -421,9 +421,14 @@
         ta.style.position = "fixed";
         ta.style.left = "-9999px";
         document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
+        try {
+          ta.select();
+          if (!document.execCommand("copy")) {
+            throw new Error("Fallback copy failed");
+          }
+        } finally {
+          document.body.removeChild(ta);
+        }
       }
       feedback.textContent = okMsg || "已复制，可以粘贴发出去。";
     } catch (e) {
