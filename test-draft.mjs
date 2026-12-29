@@ -252,6 +252,13 @@ const GOLD = {
   assert(place.includes("额尔古纳"), "keeps 额尔古纳 instead of stripping 额");
 }
 
+{
+  const out = Draft.buildDraft({
+    mess: "我已经完成了 design review 和 API testing，预计明天可以交付。麻烦你在 12 月 30 日前检查 一下结果，谢谢。",
+  });
+  assert(out.includes("design review"), "clear draft preserves English word spacing");
+  assert(out.includes("API testing"), "clear draft preserves spacing between technical words");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
