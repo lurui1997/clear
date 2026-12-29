@@ -270,6 +270,14 @@ const GOLD = {
   assert(out.includes("1/2"), "keeps numeric fractions");
   assert(!out.includes(" / "), "still treats spaced slashes as separators");
 }
+{
+  assert(Draft.shortAddress("爸爸", "balanced") === "爸爸，", "addresses father only");
+  assert(Draft.shortAddress("妈妈", "direct") === "妈妈：", "addresses mother only in direct tone");
+  assert(Draft.shortAddress("我的爸爸", "balanced") === "爸爸，", "handles possessive single-parent recipient");
+  assert(Draft.shortAddress("爸妈", "balanced") === "爸、妈，", "keeps greeting for both parents");
+  const out = Draft.buildDraft({ to: "妈妈", mess: "明天需要加班 / 晚上不能回家吃饭" }, "direct");
+  assert(out.startsWith("妈妈："), "built draft addresses the selected parent");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
