@@ -287,6 +287,15 @@ const GOLD = {
   const filler = Draft.cleanBody("额，明天需要核对账单", "balanced");
   assert(!filler.includes("额"), "still removes standalone 额 filler");
 }
+{
+  const number = Draft.cleanBody("项目编号 / 8 / 需要重新核对", "balanced");
+  assert(number.includes("8"), "keeps a single-digit numeric value");
+  const negative = Draft.cleanBody("我 / 不 / 同意这个安排", "balanced");
+  assert(negative.includes("不"), "keeps a standalone negative answer");
+  assert(negative.includes("我"), "keeps a standalone subject");
+  const punctuation = Draft.cleanBody("明天需要核对账单 / ， / 请及时回复", "balanced");
+  assert(!punctuation.includes("，，"), "still drops punctuation-only fragments");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
