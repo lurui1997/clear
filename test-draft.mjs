@@ -278,6 +278,15 @@ const GOLD = {
   const out = Draft.buildDraft({ to: "妈妈", mess: "明天需要加班 / 晚上不能回家吃饭" }, "direct");
   assert(out.startsWith("妈妈："), "built draft addresses the selected parent");
 }
+{
+  for (const word of ["余额", "金额", "差额", "份额"]) {
+    const out = Draft.cleanBody(word + " 300 元，明天需要核对账单", "balanced");
+    assert(out.includes(word), "keeps " + word + " before a number");
+    assert(Draft.cleanBody("明天需要核对" + word, "balanced").includes(word), "keeps final " + word);
+  }
+  const filler = Draft.cleanBody("额，明天需要核对账单", "balanced");
+  assert(!filler.includes("额"), "still removes standalone 额 filler");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);

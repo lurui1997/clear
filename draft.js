@@ -99,7 +99,9 @@
     t = t.replace(/嘿嘿|呵呵/g, "");
     // Drop filler 嗯 / 额, but keep them inside words such as 嗯哼 or 额尔古纳.
     t = t.replace(/嗯+(?![\u4e00-\u9fff])，?/g, "");
-    t = t.replace(/额+(?![\u4e00-\u9fff])，?/g, "");
+    t = t.replace(/额+(?![一-鿿])，?/g, function (match, offset, text) {
+      return /[一-鿿]/.test(text[offset - 1] || "") ? match : "";
+    });
     t = t.replace(/就是说/g, "");
     t = t.replace(/啊(?!姨)|呗/g, "");
     // Drop filler 哈 / 哈哈, but keep 哈 inside words such as 哈尔滨 or 哈喽.
