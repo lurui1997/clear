@@ -186,11 +186,11 @@
     }
 
     // Decline helping with materials
-    if (/改材料/.test(flat) && (/排满|加班|撑不住|帮不上|没空/.test(flat))) {
+    if (/周末/.test(flat) && /改材料/.test(flat) && (/排满|加班|撑不住|帮不上|没空/.test(flat))) {
       let out = "周末改材料的事，我这次帮不上了。";
       const bits = [];
       if (/排满/.test(flat)) bits.push("自己这周活已经排满");
-      if (/加班/.test(flat)) bits.push("连续加班好久");
+      if (/加班/.test(flat)) bits.push(/连续加班好久/.test(flat) ? "连续加班好久" : "加班");
       if (/撑不住|累/.test(flat)) bits.push("真的撑不住");
       if (bits.length) out += bits.join("，") + "。";
       if (/找别人|能不能/.test(flat)) out += "能不能先找别人？";
