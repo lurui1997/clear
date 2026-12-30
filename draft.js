@@ -160,7 +160,18 @@
     }
 
     // Delay report
-    if (/报告/.test(flat) && /周五/.test(flat) && /下周三|延/.test(flat)) {
+    const matchesFamilyDelay =
+      /家里/.test(flat) && /两天|2天/.test(flat);
+    const mentionsOtherDelay =
+      /有事|耽误/.test(flat) && !matchesFamilyDelay;
+    if (
+      /报告/.test(flat) &&
+      /周五/.test(flat) &&
+      /下周三|延/.test(flat) &&
+      !mentionsOtherDelay &&
+      /周五[^，,。！？ ]*(?:交不了|交不上|无法交|不能交)/.test(flat) &&
+      (!/延(?:到|期到|至)/.test(flat) || /延(?:到|期到|至)下周三/.test(flat))
+    ) {
       let out = "";
       if (/有事|耽误/.test(flat)) {
         out += "这份报告因为家里临时有事耽误了两天，周五交不了。";
