@@ -199,7 +199,7 @@
     }
 
     // Weekend can't go / find someone else
-    if (/这周末|家里有事/.test(flat) && /加班/.test(flat) && (/累|去不了|不想去|顶一下|找别人/.test(flat))) {
+    if (/这周末/.test(flat) && /家里有事/.test(flat) && /加班/.test(flat) && /累/.test(flat)) {
       let out = "这周末家里有事，加上最近连续加班，真的有点累。";
       if (/顶一下|找别人/.test(flat)) out += "能不能先找别人顶一下？";
       else if (/去不了|不去/.test(flat)) out += "这次去不了。";
