@@ -205,7 +205,7 @@
       .split(/\s+/)
       .map(trim)
       .filter(function (c) {
-        return c.length >= 2;
+        return c.length > 0 && !/^[，,。！？、；;：:]+$/.test(c);
       })
       .map(function (c) {
         return c
