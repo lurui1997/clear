@@ -303,6 +303,19 @@ const GOLD = {
     assert(out.includes(link), "keeps complete link " + link);
   }
 }
+{
+  const out = Draft.cleanBody("报告因为公司测试环境故障耽误了三天，周五交不了，能不能延到下周三", "balanced");
+  assert(out.includes("公司测试环境故障"), "keeps the actual reason for a report delay");
+  assert(out.includes("三天"), "keeps the actual delay duration");
+  assert(!out.includes("家里"), "does not invent a family reason for a delay");
+
+  const partial = Draft.cleanBody("报告还没完成，周五可以交一部分，想延期到下周四", "balanced");
+  assert(partial.includes("周五可以交一部分"), "keeps partial Friday delivery");
+  assert(partial.includes("下周四"), "keeps the requested extension date");
+
+  const unknown = Draft.cleanBody("报告耽误了，周五交不了，能不能延到下周三", "balanced");
+  assert(!unknown.includes("两天") && !unknown.includes("家里"), "does not invent an unspecified delay reason");
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);
