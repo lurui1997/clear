@@ -296,6 +296,13 @@ const GOLD = {
   const punctuation = Draft.cleanBody("明天需要核对账单 / ， / 请及时回复", "balanced");
   assert(!punctuation.includes("，，"), "still drops punctuation-only fragments");
 }
+{
+  const links = ["https://example.com/docs/guide?a=1&b=2", "http://example.org/a/b", "www.example.com/info/page"];
+  for (const link of links) {
+    const out = Draft.cleanBody("详细资料在 " + link + " / 请及时查收", "balanced");
+    assert(out.includes(link), "keeps complete link " + link);
+  }
+}
 if (failed) {
   console.error(`\n${failed} assertion(s) failed.`);
   process.exit(1);

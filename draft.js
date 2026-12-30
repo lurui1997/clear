@@ -80,7 +80,8 @@
 
   function stripNoise(s) {
     let t = String(s || "");
-    t = t.replace(/[／/|]+/g, function (separator, offset, text) {
+    t = t.replace(/(?:https?:[/][/]|www[.])[A-Za-z0-9._~:/?#[@!$&()*+,;=%-]+|[／/|]+/gi, function (separator, offset, text) {
+    if (/^(?:https?:|www[.])/i.test(separator)) return separator;
     if (
       (separator === "/" || separator === "／") &&
       /[0-9]/.test(text[offset - 1] || "") &&
