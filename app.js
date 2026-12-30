@@ -575,7 +575,10 @@
   }
 
   function wrapText(ctx, text, maxWidth) {
-    const chars = String(text || "").split("");
+    const value = String(text || "");
+    const chars = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value), function (part) { return part.segment; })
+      : Array.from(value);
     const lines = [];
     let line = "";
     for (let i = 0; i < chars.length; i++) {
