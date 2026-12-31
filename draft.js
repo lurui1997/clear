@@ -21,7 +21,8 @@
   function alreadyHasGreeting(text) {
     const t = trim(text);
     if (!t) return false;
-    if (/^(?:[\u4e00-\u9fffA-Za-z0-9]{1,12})?(?:你好|您好|嗨|哈喽)/.test(t)) return true;
+    // A comma may separate the name from the greeting, as in "姑妈，你好".
+    if (/^(?:[\u4e00-\u9fffA-Za-z0-9]{1,12}[，,:：]?)?(?:你好|您好|嗨|哈喽)/.test(t)) return true;
     if (/^(?:爸、妈|爸|妈|父母)[，：]/.test(t)) return true;
     if (
       /^(?:直属主管|主管|领导|经理|老板|房东|合租室友|室友|同事|朋友|好友|老师|导师)(?:您好)?[，：]/.test(
