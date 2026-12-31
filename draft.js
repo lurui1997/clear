@@ -38,7 +38,8 @@
     const singleParent = who.match(/^(?:我的|我|亲爱的)?(爸爸|爸|妈妈|妈)$/);
     if (singleParent) return singleParent[1] + (tone === "direct" ? "：" : "，");
     // Relatives such as 姑妈, 姨妈, or 舅妈 contain 妈 but are not the user's parents.
-    const relative = /[姑姨舅伯叔婶嫂岳]妈|妈(?:妈)?的/.test(who);
+    // 干妈, 后妈, and 大妈 also contain 妈 but are not the user's parents.
+    const relative = /[姑姨舅伯叔婶嫂岳干后大]妈|妈(?:妈)?的/.test(who);
     if (!relative && /爸|妈|父母|家里人|家人/.test(who)) return tone === "direct" ? "爸、妈：" : "爸、妈，";
     if (/主管|领导|经理|老板/.test(who)) {
       const label = who.match(/直属主管|主管|领导|经理|老板/)[0];
