@@ -15,7 +15,7 @@
   }
 
   function charLen(s) {
-    return trim(String(s || "")).replace(/\n/g, "").length;
+    return Array.from(trim(String(s || "")).replace(/\n/g, "")).length;
   }
 
   function alreadyHasGreeting(text) {
